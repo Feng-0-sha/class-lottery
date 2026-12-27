@@ -1,0 +1,1200 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>班级抽奖 · 幸运儿是谁</title>
+<style>
+  :root {
+    --ink: #1e1b4b;
+    --muted: #64748b;
+    --card: #ffffff;
+    --line: #e8eaf6;
+    --primary: #6366f1;
+    --primary-dark: #4f46e5;
+    --accent: #f97316;
+    --shadow: 0 18px 45px rgba(49, 46, 129, 0.10);
+    --shadow-sm: 0 6px 18px rgba(49, 46, 129, 0.07);
+  }
+  * { box-sizing: border-box; }
+  .hidden { display: none !important; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    color: var(--ink);
+    min-height: 100vh;
+    background:
+      radial-gradient(900px 520px at 12% -8%, #dbeafe 0%, transparent 62%),
+      radial-gradient(760px 520px at 92% 4%, #fce7f3 0%, transparent 60%),
+      radial-gradient(700px 500px at 50% 110%, #ffedd5 0%, transparent 60%),
+      linear-gradient(160deg, #f7f8ff 0%, #fdf7fb 100%);
+    overflow-x: hidden;
+  }
+  .decor { position: fixed; border-radius: 50%; pointer-events: none; z-index: 0; opacity: .55; }
+  .decor.d1 { width: 260px; height: 260px; top: 8%; right: -90px; background: radial-gradient(circle, #c7d2fe, transparent 70%); }
+  .decor.d2 { width: 220px; height: 220px; bottom: 4%; left: -70px; background: radial-gradient(circle, #fbcfe8, transparent 70%); }
+  .app { position: relative; z-index: 1; max-width: 1120px; margin: 0 auto; padding: 0 22px 60px; }
+
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 24px 0 18px; gap: 12px;
+  }
+  .brand { display: flex; align-items: center; gap: 11px; font-weight: 800; font-size: 20px; letter-spacing: .3px; }
+  .brand-icon {
+    width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center;
+    background: linear-gradient(135deg, #6366f1, #a855f7);
+    box-shadow: 0 8px 18px rgba(99, 102, 241, .32);
+  }
+  .brand-icon svg { width: 22px; height: 22px; fill: #fff; }
+  .top-actions { display: flex; gap: 9px; align-items: center; }
+  .btn-ghost {
+    border: 1px solid var(--line); background: rgba(255,255,255,.85); color: var(--ink);
+    padding: 9px 14px; border-radius: 11px; font-size: 13px; font-weight: 600; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px; transition: .18s;
+  }
+  .btn-ghost:hover { border-color: #c7d2fe; background: #fff; transform: translateY(-1px); box-shadow: var(--shadow-sm); }
+  .btn-ghost:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+  .btn-ghost svg { width: 15px; height: 15px; }
+
+  .view { animation: fadeUp .35s ease both; }
+  .view.hidden { display: none; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+  /* 班级选择 */
+  .hero { text-align: center; padding: 26px 0 34px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 7px; padding: 6px 14px; border-radius: 999px;
+    background: #eef2ff; color: #4f46e5; font-size: 12px; font-weight: 700; letter-spacing: .6px;
+  }
+  .pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #6366f1; box-shadow: 0 0 0 4px rgba(99,102,241,.16); }
+  .hero h1 { margin: 16px 0 10px; font-size: clamp(30px, 5vw, 46px); line-height: 1.2; letter-spacing: -1px; }
+  .hero h1 span { background: linear-gradient(100deg, #6366f1, #ec4899, #f97316); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hero p { margin: 0; color: var(--muted); font-size: 15px; }
+  .section-head { display: flex; align-items: baseline; justify-content: space-between; margin: 0 2px 16px; }
+  .section-head h2 { margin: 0; font-size: 18px; }
+  .section-head span { color: var(--muted); font-size: 13px; }
+
+  .class-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px; }
+  .class-card {
+    position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 20px;
+    padding: 22px 20px 18px; cursor: pointer; overflow: hidden; text-align: left;
+    box-shadow: var(--shadow-sm); transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+    font-family: inherit; color: inherit;
+  }
+  .class-card::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 5px; background: var(--cc, #6366f1); }
+  .class-card:hover { transform: translateY(-5px); box-shadow: var(--shadow); border-color: color-mix(in srgb, var(--cc, #6366f1) 40%, #fff); }
+  .class-card .badge {
+    width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center;
+    background: #eef2ff; background: color-mix(in srgb, var(--cc, #6366f1) 12%, #fff); color: var(--cc, #6366f1);
+    font-weight: 800; font-size: 17px; margin-bottom: 14px;
+  }
+  .class-card h3 { margin: 0 0 6px; font-size: 18px; line-height: 1.4; }
+  .class-card .meta { color: var(--muted); font-size: 13px; display: flex; gap: 10px; align-items: center; }
+  .class-card .go {
+    margin-top: 18px; padding-top: 13px; border-top: 1px dashed var(--line);
+    display: flex; align-items: center; justify-content: space-between;
+    color: var(--cc, #6366f1); font-size: 13px; font-weight: 700;
+  }
+  .class-card .go svg { width: 16px; height: 16px; transition: transform .2s; }
+  .class-card:hover .go svg { transform: translateX(4px); }
+
+  /* 抽奖舞台 */
+  .draw-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+  .current-class { display: inline-flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 800; }
+  .current-class .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--cc, #6366f1); box-shadow: 0 0 0 5px color-mix(in srgb, var(--cc, #6366f1) 18%, transparent); }
+  .current-class small { color: var(--muted); font-size: 13px; font-weight: 500; }
+
+  .stage {
+    position: relative; border-radius: 26px; padding: 42px 24px 40px; text-align: center;
+    background: radial-gradient(700px 320px at 50% 0%, rgba(167,139,250,.34), transparent 70%),
+                linear-gradient(145deg, #1e1b4b 0%, #312e81 55%, #4338ca 100%);
+    box-shadow: 0 24px 55px rgba(49, 46, 129, .28); overflow: hidden; color: #fff;
+  }
+  .stage::before, .stage::after {
+    content: ""; position: absolute; border-radius: 50%; border: 1px solid rgba(255,255,255,.09); pointer-events: none;
+  }
+  .stage::before { width: 520px; height: 520px; top: -260px; left: 50%; transform: translateX(-50%); }
+  .stage::after { width: 760px; height: 760px; top: -390px; left: 50%; transform: translateX(-50%); }
+  .stage-label { position: relative; z-index: 1; font-size: 12px; letter-spacing: 3px; color: #c7d2fe; font-weight: 700; }
+  .blessing {
+    position: relative; z-index: 1; display: inline-block; margin: 14px auto 0;
+    padding: 7px 22px; border-radius: 999px;
+    background: rgba(255,255,255,.13); border: 1px solid rgba(253,230,138,.5);
+    color: #fde68a; font-size: clamp(18px, 2.8vw, 25px); font-weight: 900; letter-spacing: 2px;
+    text-shadow: 0 2px 14px rgba(251,191,36,.35);
+    box-shadow: 0 0 28px rgba(251,191,36,.16);
+  }
+  .blessing.pop { animation: blessPop .6s cubic-bezier(.2,1.5,.4,1) both; }
+  @keyframes blessPop { 0% { transform: scale(.6) translateY(10px); opacity: 0; } 100% { transform: scale(1) translateY(0); opacity: 1; } }
+  .name-display {
+    position: relative; z-index: 1; min-height: 118px; display: flex; align-items: center; justify-content: center;
+    font-size: clamp(40px, 9vw, 82px); font-weight: 900; letter-spacing: 3px; margin: 10px 0 4px;
+    text-shadow: 0 6px 30px rgba(129, 140, 248, .45);
+    transition: transform .12s ease;
+  }
+  .name-display.rolling { animation: tickPop .16s ease; }
+  @keyframes tickPop { 0% { transform: scale(.94); opacity: .75; } 100% { transform: scale(1); opacity: 1; } }
+  .name-display.winner {
+    background: linear-gradient(100deg, #fef08a, #fde047, #fbbf24);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 6px 22px rgba(251, 191, 36, .45));
+    animation: winnerPop .55s cubic-bezier(.2,1.4,.4,1) both;
+  }
+  @keyframes winnerPop { 0% { transform: scale(.65); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+  .stage-sub { position: relative; z-index: 1; font-size: 13px; color: #a5b4fc; min-height: 20px; }
+  .stage-sub strong { color: #fde68a; }
+  .draw-actions { display: flex; justify-content: center; gap: 12px; margin-top: 22px; flex-wrap: wrap; }
+  .btn-main {
+    border: 0; cursor: pointer; font-family: inherit; font-weight: 800; font-size: 17px; letter-spacing: 1px;
+    color: #fff; padding: 15px 44px; border-radius: 15px;
+    background: linear-gradient(135deg, #f97316, #ef4444);
+    box-shadow: 0 12px 26px rgba(239, 68, 68, .32); transition: .18s;
+  }
+  .btn-main:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 16px 32px rgba(239, 68, 68, .4); }
+  .btn-main:active:not(:disabled) { transform: translateY(0); }
+  .btn-main:disabled { opacity: .6; cursor: not-allowed; box-shadow: none; }
+  .btn-secondary {
+    border: 1px solid #c7d2fe; background: #eef2ff; color: #4f46e5; font-weight: 700; font-family: inherit;
+    padding: 15px 22px; border-radius: 15px; cursor: pointer; font-size: 14px; transition: .18s;
+  }
+  .btn-secondary:hover { background: #e0e7ff; }
+
+  .panels { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; margin-top: 18px; }
+  @media (max-width: 780px) { .panels { grid-template-columns: 1fr; } }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 18px 20px; box-shadow: var(--shadow-sm); }
+  .panel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; gap: 8px; }
+  .panel-head h3 { margin: 0; font-size: 15px; }
+  .panel-head .count { font-size: 12px; color: var(--muted); }
+  .link-btn { border: 0; background: none; color: var(--primary); font-size: 12px; font-weight: 700; cursor: pointer; padding: 3px 5px; }
+  .link-btn:hover { text-decoration: underline; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; max-height: 230px; overflow-y: auto; }
+  .chip {
+    padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600;
+    background: #f5f6ff; border: 1px solid #e8eaf6; color: #3730a3; transition: .18s;
+  }
+  .chip.won { background: #fffbeb; border-color: #fde68a; color: #b45309; text-decoration: line-through; opacity: .78; }
+  .winner-list { display: flex; flex-direction: column; gap: 8px; max-height: 230px; overflow-y: auto; }
+  .winner-item { display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; border-radius: 11px; background: #fffbeb; border: 1px solid #fef3c7; }
+  .winner-item b { font-size: 14px; color: #92400e; }
+  .winner-item time { font-size: 11px; color: #b45309; }
+  .empty { color: var(--muted); font-size: 13px; padding: 18px 0; text-align: center; }
+  .switch-row { display: flex; align-items: center; justify-content: space-between; padding-top: 12px; margin-top: 12px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+  .switch { position: relative; width: 38px; height: 22px; display: inline-block; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider { position: absolute; inset: 0; background: #cbd5e1; border-radius: 999px; cursor: pointer; transition: .2s; }
+  .slider::before { content: ""; position: absolute; width: 16px; height: 16px; left: 3px; top: 3px; border-radius: 50%; background: #fff; transition: .2s; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
+  .switch input:checked + .slider { background: var(--primary); }
+  .switch input:checked + .slider::before { transform: translateX(16px); }
+
+  /* 名单管理弹窗 */
+  .overlay { position: fixed; inset: 0; background: rgba(30, 27, 75, .45); backdrop-filter: blur(4px); z-index: 20; display: grid; place-items: center; padding: 18px; }
+  .overlay.hidden { display: none; }
+  .modal { width: min(760px, 100%); max-height: 88vh; overflow: hidden; display: flex; flex-direction: column; background: #fff; border-radius: 22px; box-shadow: 0 30px 80px rgba(30,27,75,.3); animation: fadeUp .25s ease both; }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; padding: 18px 22px; border-bottom: 1px solid var(--line); }
+  .modal-head h2 { margin: 0; font-size: 18px; }
+  .close-x { border: 0; background: #f1f5f9; width: 32px; height: 32px; border-radius: 9px; cursor: pointer; font-size: 18px; color: #475569; line-height: 1; }
+  .close-x:hover { background: #e2e8f0; }
+  .modal-body { display: grid; grid-template-columns: 220px 1fr; gap: 18px; padding: 20px 22px; overflow-y: auto; }
+  @media (max-width: 640px) { .modal-body { grid-template-columns: 1fr; } }
+  .side-list { display: flex; flex-direction: column; gap: 7px; }
+  .side-item { border: 1px solid var(--line); background: #fff; border-radius: 11px; padding: 10px 12px; text-align: left; cursor: pointer; font-weight: 600; font-size: 13px; font-family: inherit; color: var(--ink); display: flex; align-items: center; gap: 8px; line-height: 1.35; }
+  .side-item.active { border-color: var(--primary); background: #eef2ff; color: #4338ca; }
+  .side-item .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+  .side-item small { margin-left: auto; color: var(--muted); font-weight: 500; }
+  .form-group { margin-bottom: 14px; }
+  .form-group label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+  .input, .textarea {
+    width: 100%; border: 1px solid #dbe0f0; border-radius: 11px; padding: 10px 12px;
+    font-family: inherit; font-size: 14px; color: var(--ink); outline: none; transition: border-color .15s;
+  }
+  .input:focus, .textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(99,102,241,.12); }
+  .textarea { min-height: 210px; resize: vertical; line-height: 1.8; }
+  .color-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .color-swatch { width: 28px; height: 28px; border-radius: 50%; border: 3px solid transparent; cursor: pointer; padding: 0; }
+  .color-swatch.active { border-color: var(--ink); transform: scale(1.1); }
+  .modal-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 22px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+  .foot-left, .foot-right { display: flex; gap: 8px; align-items: center; }
+  .btn-sm { border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 8px 13px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; color: var(--ink); }
+  .btn-sm:hover { background: #f8fafc; }
+  .btn-sm.primary { border: 0; background: var(--primary); color: #fff; }
+  .btn-sm.primary:hover { background: var(--primary-dark); }
+  .btn-sm.danger { color: #dc2626; border-color: #fecaca; }
+  .btn-sm.danger:hover { background: #fef2f2; }
+  .hint { font-size: 12px; color: var(--muted); margin: 6px 0 0; }
+
+  #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 40; }
+  .toast {
+    position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%) translateY(24px);
+    background: #1e1b4b; color: #fff; padding: 11px 20px; border-radius: 12px; font-size: 13px; font-weight: 600;
+    opacity: 0; pointer-events: none; transition: .25s; z-index: 50; box-shadow: 0 12px 30px rgba(0,0,0,.2);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="decor d1"></div><div class="decor d2"></div>
+<canvas id="confetti"></canvas>
+
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="brand-icon"><svg viewBox="0 0 24 24"><path d="M12 2l2.4 6.2L21 9l-5 4.3L17.6 20 12 16.6 6.4 20 8 13.3 3 9l6.6-.8L12 2z"/></svg></div>
+      <span>班级抽奖</span>
+    </div>
+    <div class="top-actions">
+      <button class="btn-ghost" id="soundBtn" type="button" title="开关音效"></button>
+      <button class="btn-ghost" id="manageBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+        名单管理
+      </button>
+    </div>
+  </header>
+
+  <!-- 视图一：选择班级 -->
+  <section class="view" id="viewClasses">
+    <div class="hero">
+      <div class="pill">STEP 1 · 选择班级</div>
+      <h1>今天，<span>谁是幸运儿？</span></h1>
+      <p>先选择要抽奖的班级，进入后点击「开始抽奖」抽出一位同学</p>
+    </div>
+    <div class="section-head"><h2>请选择班级</h2><span id="classSummary"></span></div>
+    <div class="class-grid" id="classGrid"></div>
+  </section>
+
+  <!-- 视图二：抽奖 -->
+  <section class="view hidden" id="viewDraw">
+    <div class="draw-top">
+      <div class="current-class" id="currentClass"></div>
+      <button class="btn-ghost" id="backBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        返回选班级
+      </button>
+    </div>
+    <div class="stage">
+      <div class="stage-label" id="stageLabel">准备就绪</div>
+      <div class="blessing hidden" id="blessing">就是你了，小宝贝</div>
+      <div class="name-display" id="nameDisplay">点击开始抽奖</div>
+      <div class="stage-sub" id="stageSub">公平随机 · 每人机会均等</div>
+      <div class="draw-actions">
+        <button class="btn-main" id="drawBtn" type="button">开始抽奖</button>
+        <button class="btn-secondary hidden" id="revealBtn" type="button">立即揭晓</button>
+      </div>
+    </div>
+    <div class="panels">
+      <div class="panel">
+        <div class="panel-head"><h3>本班名单</h3><span class="count" id="rosterCount"></span></div>
+        <div class="chips" id="rosterChips"></div>
+        <div class="switch-row">
+          <span>允许同一同学重复中奖</span>
+          <label class="switch"><input type="checkbox" id="repeatToggle"><span class="slider"></span></label>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>中奖记录</h3><button class="link-btn" id="clearWinnersBtn" type="button">清空记录</button></div>
+        <div class="winner-list" id="winnerList"></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- 名单管理 -->
+<div class="overlay hidden" id="manageOverlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="名单管理">
+    <div class="modal-head">
+      <h2>班级与名单管理</h2>
+      <button class="close-x" id="closeModalBtn" type="button">×</button>
+    </div>
+    <div class="modal-body">
+      <div>
+        <div class="side-list" id="sideClasses"></div>
+        <button class="btn-sm" id="addClassBtn" type="button" style="width:100%;margin-top:10px;">+ 新建班级</button>
+      </div>
+      <div>
+        <div class="form-group">
+          <label>班级名称</label>
+          <input class="input" id="editClassName" type="text" placeholder="例如：三年级二班">
+        </div>
+        <div class="form-group">
+          <label>主题颜色</label>
+          <div class="color-row" id="colorRow"></div>
+        </div>
+        <div class="form-group">
+          <label>学生名单（一行一个，也支持逗号 / 空格分隔）</label>
+          <textarea class="textarea" id="editStudents" placeholder="王小明&#10;李小红&#10;张小刚"></textarea>
+          <p class="hint" id="editCountHint"></p>
+        </div>
+        <div class="form-group">
+          <label>中奖权重（选填，格式：姓名:倍数，最高 20 倍）</label>
+          <textarea class="textarea" id="editWeights" style="min-height:78px" placeholder="冼嘉璐:3&#10;高文娇:3"></textarea>
+          <p class="hint">倍数越高抽中概率越大，留空则全班等概率；此设置仅老师可见</p>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <div class="foot-left">
+        <button class="btn-sm danger" id="deleteClassBtn" type="button">删除班级</button>
+        <button class="btn-sm" id="resetDataBtn" type="button">恢复原始名单</button>
+      </div>
+      <div class="foot-right">
+        <button class="btn-sm" id="cancelModalBtn" type="button">取消</button>
+        <button class="btn-sm primary" id="saveClassBtn" type="button">保存修改</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  const STORAGE_KEY = "class-lottery-real-v1";
+  const COLORS = ["#6366f1", "#ec4899", "#f97316", "#10b981", "#0ea5e9", "#8b5cf6", "#ef4444", "#14b8a6"];
+
+  function exampleData() {
+    return {
+      version: 1,
+      classes: [
+        {
+          "id": "c1",
+          "name": "25级数学与应用数学1班",
+          "color": "#6366f1",
+          "students": [
+            "温家福",
+            "杨力挽",
+            "郭诺涵",
+            "陈思颖",
+            "张梦涵",
+            "房迎",
+            "陈鑫",
+            "冯扬",
+            "马丽婷",
+            "温梓涵",
+            "毛飞扬",
+            "冼嘉璐",
+            "高文娇",
+            "陈雨欣",
+            "张璇",
+            "白倩茹",
+            "刘沛汾",
+            "艾迪燕木·耶尔肯",
+            "朱曼莉",
+            "郭颖",
+            "陈佳慧",
+            "罗成",
+            "程昊仪",
+            "孙旭",
+            "朱涵",
+            "黄诗纳",
+            "李佳",
+            "黄艺辰",
+            "杨素梅",
+            "夏墨涵",
+            "罗持杰",
+            "史迪文",
+            "程其煌",
+            "李宏远",
+            "王学帆",
+            "艾麦尔江·麦麦提",
+            "李轩",
+            "王钰媛",
+            "甘子乐",
+            "娄义杰",
+            "代忠秀",
+            "余希贤",
+            "徐建晨",
+            "罗芝颖",
+            "邹泉",
+            "刘海洋",
+            "董阳光",
+            "林良晔",
+            "柯翔耀"
+          ]
+        },
+        {
+          "id": "c2",
+          "name": "25级数学与应用数学2班",
+          "color": "#ec4899",
+          "students": [
+            "罗雨薇",
+            "周雯怡",
+            "黄展恒",
+            "吕铭浪",
+            "尹佑熙",
+            "王涛",
+            "陈荣辉",
+            "黄堃",
+            "霍晨丹",
+            "王琪",
+            "徐慧林",
+            "万家松",
+            "牛慧茹",
+            "钟长润",
+            "朱燕阳",
+            "叶睿轩",
+            "盛易欣",
+            "杨锦程",
+            "江雪阳",
+            "何娜",
+            "美合尔古丽·吐尔逊",
+            "柯如茜",
+            "蒙淏",
+            "谭雨馨",
+            "杨盈",
+            "黄己钰",
+            "牟依雪",
+            "陆虹旭",
+            "张玉莹",
+            "徐婧媛",
+            "陈佳敏",
+            "张晓露",
+            "汪妍妍",
+            "周振宇",
+            "罗文湘",
+            "刘毅轩",
+            "张浩然",
+            "魏子晴",
+            "王淑慧",
+            "钟雪",
+            "刘飞雪",
+            "李芳洲",
+            "赵珂",
+            "陈彦妃",
+            "黄越然",
+            "郭梦瑶",
+            "黄轩",
+            "郭思璇",
+            "高伟翔"
+          ]
+        },
+        {
+          "id": "c3",
+          "name": "25级数学与应用数学3班",
+          "color": "#f97316",
+          "students": [
+            "但嘉浩",
+            "王尚斌",
+            "王新宇",
+            "莫佳敏",
+            "陈文涛",
+            "朱姝妍",
+            "王慧娟",
+            "周家宝",
+            "刘善涛",
+            "梁秋馨",
+            "陈祖漫",
+            "王平平",
+            "杨照诚",
+            "吴绮梦",
+            "张海鑫",
+            "裴阳",
+            "夏叶叶",
+            "朱晓宇",
+            "康泽泱",
+            "王佑",
+            "卢依林",
+            "王芷馨",
+            "王泽睿",
+            "冯梓昀",
+            "李恩泽",
+            "吴婧茹",
+            "叶淑涵",
+            "陈婧",
+            "李铭",
+            "叶小燕",
+            "周姿利",
+            "潘宇鑫",
+            "郑旖婧",
+            "陈思齐",
+            "吴智豪",
+            "庞博",
+            "胡家豪",
+            "杜雯岚",
+            "乔爽",
+            "白锦烨",
+            "罗天烨",
+            "古丽尼萨罕·买提肉孜",
+            "项阳光",
+            "杨泽坤",
+            "刘子钦",
+            "刘琳"
+          ]
+        },
+        {
+          "id": "c4",
+          "name": "25级数学与应用数学4班",
+          "color": "#10b981",
+          "students": [
+            "阿依达娜·别里别克",
+            "黎嘉慧",
+            "赵海鑫",
+            "王子玥",
+            "侯宪宇",
+            "翁嘉忆",
+            "马顺斌",
+            "马希帆",
+            "姜姝杞",
+            "黄铭梓",
+            "周欣雨",
+            "刘家铭",
+            "孙佳怡",
+            "任惠萱",
+            "王吉香",
+            "陈芳",
+            "任艳",
+            "靳迪",
+            "卢清聿",
+            "胡欣",
+            "张文逸",
+            "康靖怡",
+            "韩佳诺",
+            "洪金科",
+            "曾建功",
+            "李灿",
+            "殷梦姜",
+            "潘奥童",
+            "杨望",
+            "陈芊芊",
+            "刘静",
+            "邹欣怡",
+            "李星乐",
+            "李欣怡",
+            "帅美英",
+            "胡莹",
+            "刘骏",
+            "皮桂晨",
+            "罗洁",
+            "俞可云",
+            "何柳",
+            "吴瑶琦",
+            "牛春阳",
+            "段心怡",
+            "姜洪辉",
+            "罗玲",
+            "谭雨凡"
+          ]
+        },
+        {
+          "id": "c5",
+          "name": "25级统计学班",
+          "color": "#0ea5e9",
+          "students": [
+            "王浩铭",
+            "何金杏",
+            "王增进",
+            "江婧雯",
+            "杜文婕",
+            "王芷仪",
+            "李静怡",
+            "李振超",
+            "段秋璇",
+            "席瑞阳",
+            "吕满婷",
+            "黄诗宇",
+            "夏定文",
+            "周俊华",
+            "吴梦雪",
+            "张伟豪",
+            "黄姿",
+            "李健",
+            "黄思远",
+            "吴莹莹",
+            "曾凯凤",
+            "毕欣婷",
+            "雷语梦",
+            "熊高怡",
+            "汪宜含",
+            "叶伊凡",
+            "米灿杰",
+            "罗欣晔",
+            "伍俊宇",
+            "眭琼芳",
+            "刘兴全",
+            "何皓楠",
+            "刘昱彤",
+            "郭美玲",
+            "刘艳",
+            "刘无暇",
+            "王思晴",
+            "张天羽",
+            "彭淑琴",
+            "陈林轩",
+            "岳文达",
+            "张杰",
+            "张嘉宁",
+            "尚梦轩",
+            "余漫姿",
+            "崔硕",
+            "王荆",
+            "杨丽媛",
+            "王曦嫄",
+            "吴甲娴",
+            "易飞扬",
+            "佘昕玥",
+            "陈子俊",
+            "冉建鹏",
+            "吴心怡",
+            "卢琦",
+            "程煜",
+            "何慧玲",
+            "吴思颖",
+            "张志凯",
+            "龙春銮",
+            "申浩楠",
+            "唐祥清"
+          ]
+        },
+        {
+          "id": "c6",
+          "name": "25级数学与应用数学（公费师范生）班",
+          "color": "#8b5cf6",
+          "students": [
+            "鲍志卉",
+            "陈超",
+            "陈诚",
+            "陈明月",
+            "陈湛歌",
+            "傅俊",
+            "郭丽川",
+            "韩冰彬",
+            "韩先福",
+            "胡建",
+            "黄佳慧",
+            "雷旭宁",
+            "廖祎晨",
+            "刘紫涵",
+            "卢杨颖琪",
+            "罗逸凡",
+            "罗溢",
+            "倪霖波",
+            "滕必胜",
+            "王歌",
+            "王天丽",
+            "吴哲",
+            "夏雨鑫",
+            "肖晨皓",
+            "谢钟毓",
+            "严慧玲",
+            "叶梓宏",
+            "于熙楠",
+            "张家丞",
+            "郑栩佳",
+            "朱竟祎",
+            "朱宇乐",
+            "吴子涵"
+          ]
+        }
+      ],
+      winners: {},
+      weights: defaultWeights(),
+      allowRepeat: false,
+      sound: true
+    };
+  }
+  function defaultWeights() {
+    return { c1: { "冼嘉璐": 3, "高文娇": 3 } };
+  }
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return exampleData();
+      const parsed = JSON.parse(raw);
+      if (!parsed || !Array.isArray(parsed.classes) || !parsed.classes.length) return exampleData();
+      parsed.winners = parsed.winners || {};
+      if (!parsed.weights) parsed.weights = defaultWeights();
+      return parsed;
+    } catch (e) { return exampleData(); }
+  }
+  function save() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) {}
+  }
+
+  let data = load();
+  let currentId = null;
+  let rolling = false;
+  let editId = null;
+  let editColor = COLORS[0];
+  let audioCtx = null;
+  let toastTimer = null;
+
+  const $ = function (id) { return document.getElementById(id); };
+
+  function randomInt(max) {
+    if (max <= 0) return 0;
+    const limit = Math.floor(0x100000000 / max) * max;
+    const buf = new Uint32Array(1);
+    let x;
+    do { crypto.getRandomValues(buf); x = buf[0]; } while (x >= limit);
+    return x % max;
+  }
+  function getClass(id) { return data.classes.find(function (c) { return c.id === id; }); }
+  function winnersOf(id) { return data.winners[id] || []; }
+  function wonNames(id) {
+    return winnersOf(id).map(function (w) { return w.name; });
+  }
+  function poolOf(id) {
+    const cls = getClass(id);
+    if (!cls) return [];
+    if (data.allowRepeat) return cls.students.slice();
+    const won = new Set(wonNames(id));
+    return cls.students.filter(function (n) { return !won.has(n); });
+  }
+  function parseNames(text) {
+    const parts = text.split(/[\n\r,，、;；\s]+/);
+    const seen = new Set(), out = [];
+    parts.forEach(function (p) {
+      const n = p.trim();
+      if (n && !seen.has(n)) { seen.add(n); out.push(n); }
+    });
+    return out;
+  }
+  function weightOf(classId, name) {
+    const w = data.weights && data.weights[classId] && data.weights[classId][name];
+    const n = Math.floor(Number(w));
+    return isFinite(n) && n > 1 ? Math.min(n, 20) : 1;
+  }
+  function weightedPool(pool, classId) {
+    const out = [];
+    pool.forEach(function (name) {
+      const w = weightOf(classId, name);
+      for (let i = 0; i < w; i++) out.push(name);
+    });
+    return out;
+  }
+  function pickWeighted(pool, classId) {
+    const weighted = weightedPool(pool, classId);
+    return weighted[randomInt(weighted.length)];
+  }
+  function parseWeights(text) {
+    const out = {};
+    String(text || "").split(/[\n\r,，、;；]+/).forEach(function (line) {
+      const m = line.trim().match(/^(.+?)\s*[:：]\s*(\d+)$/);
+      if (!m) return;
+      const name = m[1].trim();
+      const n = Math.floor(Number(m[2]));
+      if (name && n > 1) out[name] = Math.min(n, 20);
+    });
+    return out;
+  }
+  function weightsText(classId) {
+    const map = (data.weights && data.weights[classId]) || {};
+    return Object.keys(map).map(function (n) { return n + ":" + map[n]; }).join("\n");
+  }
+  function nowText() {
+    const d = new Date();
+    const pad = function (n) { return String(n).padStart(2, "0"); };
+    return pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
+  }
+  function toast(msg) {
+    const el = $("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.classList.remove("show"); }, 2200);
+  }
+
+  /* 音效 */
+  function ensureAudio() {
+    if (!data.sound) return null;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    } catch (e) { return null; }
+  }
+  function beep(freq, dur, vol, type) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const osc = ctx.createOscillator(), gain = ctx.createGain();
+    osc.type = type || "triangle";
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(vol, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(); osc.stop(ctx.currentTime + dur);
+  }
+  function playTick() { beep(520 + randomInt(220), 0.035, 0.025, "square"); }
+  function playWin() {
+    [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) {
+      setTimeout(function () { beep(f, 0.35, 0.09, "triangle"); }, i * 110);
+    });
+  }
+  function renderSoundBtn() {
+    $("soundBtn").textContent = data.sound ? "音效：开" : "音效：关";
+  }
+
+  /* 渲染：班级选择 */
+  function renderClasses() {
+    const grid = $("classGrid");
+    grid.innerHTML = "";
+    let total = 0;
+    data.classes.forEach(function (cls) {
+      total += cls.students.length;
+      const pool = poolOf(cls.id);
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "class-card";
+      card.style.setProperty("--cc", cls.color || COLORS[0]);
+      card.innerHTML =
+        '<div class="badge">' + escapeHtml(badgeOf(cls.name)) + '</div>' +
+        '<h3>' + escapeHtml(cls.name) + '</h3>' +
+        '<div class="meta"><span>' + cls.students.length + ' 人</span><span>·</span><span>可抽 ' + pool.length + ' 人</span></div>' +
+        '<div class="go"><span>进入抽奖</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>';
+      card.addEventListener("click", function () { enterClass(cls.id); });
+      grid.appendChild(card);
+    });
+    $("classSummary").textContent = "共 " + data.classes.length + " 个班级 · " + total + " 位同学";
+  }
+  function badgeOf(name) {
+    if (name.indexOf("公费师范生") >= 0) return "公费";
+    if (name.indexOf("统计学") >= 0) return "统计";
+    const m = name.match(/(\d+)班/);
+    if (m) return "数" + m[1];
+    return name.replace(/^\d+级/, "").slice(0, 2) || "班";
+  }
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  /* 视图切换 */
+  function showView(which) {
+    $("viewClasses").classList.toggle("hidden", which !== "classes");
+    $("viewDraw").classList.toggle("hidden", which !== "draw");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  function enterClass(id) {
+    if (rolling) return;
+    currentId = id;
+    showView("draw");
+    renderDraw();
+  }
+  function renderDraw() {
+    const cls = getClass(currentId);
+    if (!cls) { showView("classes"); return; }
+    $("currentClass").style.setProperty("--cc", cls.color || COLORS[0]);
+    $("currentClass").innerHTML = '<span class="dot"></span><span>' + escapeHtml(cls.name) + '</span><small>剩余 ' + poolOf(cls.id).length + ' 人可抽</small>';
+    $("stageLabel").textContent = "准备就绪";
+    $("blessing").className = "blessing hidden";
+    $("blessing").textContent = "就是你了，小宝贝";
+    $("nameDisplay").className = "name-display";
+    $("nameDisplay").textContent = "点击开始抽奖";
+    $("stageSub").innerHTML = "公平随机 · 每人机会均等";
+    $("drawBtn").textContent = "开始抽奖";
+    $("drawBtn").disabled = false;
+    $("revealBtn").classList.add("hidden");
+    $("manageBtn").disabled = false;
+    $("backBtn").disabled = false;
+    $("repeatToggle").checked = !!data.allowRepeat;
+    renderRoster();
+    renderWinners();
+  }
+  function renderRoster() {
+    const cls = getClass(currentId);
+    if (!cls) return;
+    const won = new Set(wonNames(cls.id));
+    const wrap = $("rosterChips");
+    wrap.innerHTML = "";
+    cls.students.forEach(function (name) {
+      const chip = document.createElement("span");
+      const isWon = won.has(name);
+      chip.className = "chip" + (isWon ? " won" : "");
+      chip.textContent = name;
+      wrap.appendChild(chip);
+    });
+    $("rosterCount").textContent = cls.students.length + " 人 · 已抽 " + won.size + " 人";
+  }
+  function renderWinners() {
+    const list = $("winnerList");
+    const ws = winnersOf(currentId);
+    list.innerHTML = "";
+    if (!ws.length) {
+      list.innerHTML = '<div class="empty">还没有中奖同学，快开始吧</div>';
+      return;
+    }
+    ws.slice().reverse().forEach(function (w) {
+      const row = document.createElement("div");
+      row.className = "winner-item";
+      row.innerHTML = "<b>" + escapeHtml(w.name) + "</b><time>" + escapeHtml(w.time) + "</time>";
+      list.appendChild(row);
+    });
+  }
+
+  /* 抽奖逻辑 */
+  let lastTick = 0;
+  let pendingWinner = null;
+  function startDraw() {
+    if (rolling) return;
+    const pool = poolOf(currentId);
+    if (!pool.length) {
+      toast((data.allowRepeat ? "本班还没有学生名单" : "本班同学已经全部抽完啦，可在右侧清空记录或开启重复中奖"));
+      return;
+    }
+    ensureAudio();
+    rolling = true;
+    const rollingPool = weightedPool(pool, currentId);
+    pendingWinner = pickWeighted(pool, currentId);
+    $("drawBtn").disabled = true;
+    $("drawBtn").textContent = "抽奖中...";
+    $("revealBtn").classList.remove("hidden");
+    $("manageBtn").disabled = true;
+    $("backBtn").disabled = true;
+    $("stageLabel").textContent = "正在抽取";
+    $("blessing").className = "blessing hidden";
+    $("nameDisplay").className = "name-display";
+    $("stageSub").textContent = "好运正在降临...";
+    const start = performance.now();
+    const duration = 2300;
+    lastTick = start;
+
+    function frame(now) {
+      if (!rolling) return;
+      const t = Math.min(1, (now - start) / duration);
+      const interval = 45 + 400 * Math.pow(t, 3);
+      if (now - lastTick >= interval) {
+        lastTick = now;
+        const name = rollingPool[randomInt(rollingPool.length)];
+        const el = $("nameDisplay");
+        el.textContent = name;
+        el.classList.remove("rolling");
+        void el.offsetWidth;
+        el.classList.add("rolling");
+        playTick();
+      }
+      if (t < 1) requestAnimationFrame(frame);
+      else finishDraw();
+    }
+    requestAnimationFrame(frame);
+  }
+  function finishDraw() {
+    if (!rolling) return;
+    rolling = false;
+    const winner = pendingWinner;
+    pendingWinner = null;
+    $("nameDisplay").classList.remove("rolling");
+    $("nameDisplay").classList.add("winner");
+    $("nameDisplay").textContent = winner;
+    $("stageLabel").textContent = "恭喜中奖";
+    $("blessing").className = "blessing";
+    void $("blessing").offsetWidth;
+    $("blessing").classList.add("pop");
+    $("stageSub").innerHTML = "掌声送给这位同学 · 恭喜 <strong>" + escapeHtml(winner) + "</strong>";
+    $("drawBtn").disabled = false;
+    $("drawBtn").textContent = "再抽一位";
+    $("revealBtn").classList.add("hidden");
+    $("manageBtn").disabled = false;
+    $("backBtn").disabled = false;
+    if (!data.winners[currentId]) data.winners[currentId] = [];
+    data.winners[currentId].push({ name: winner, time: nowText() });
+    save();
+    renderRoster();
+    renderWinners();
+    $("currentClass").querySelector("small").textContent = "剩余 " + poolOf(currentId).length + " 人可抽";
+    playWin();
+    launchConfetti();
+  }
+
+  /* 彩带 */
+  function launchConfetti() {
+    const canvas = $("confetti");
+    const ctx = canvas.getContext("2d");
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = window.innerWidth * dpr;
+    canvas.height = window.innerHeight * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const palette = ["#6366f1", "#ec4899", "#f97316", "#facc15", "#10b981", "#38bdf8"];
+    const parts = [];
+    for (let i = 0; i < 110; i++) {
+      parts.push({
+        x: window.innerWidth * (0.15 + 0.7 * Math.random()),
+        y: -20 - Math.random() * 180,
+        vx: (Math.random() - 0.5) * 5,
+        vy: 2 + Math.random() * 4.5,
+        w: 6 + Math.random() * 7,
+        h: 4 + Math.random() * 7,
+        rot: Math.random() * Math.PI * 2,
+        vr: (Math.random() - 0.5) * 0.25,
+        color: palette[randomInt(palette.length)]
+      });
+    }
+    let frameCount = 0;
+    function tick() {
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      let alive = false;
+      parts.forEach(function (p) {
+        p.x += p.vx; p.y += p.vy; p.vy += 0.09; p.rot += p.vr;
+        if (p.y < window.innerHeight + 30) alive = true;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.globalAlpha = Math.max(0, 1 - frameCount / 190);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        ctx.restore();
+      });
+      frameCount++;
+      if (alive && frameCount < 190) requestAnimationFrame(tick);
+      else ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  /* 名单管理弹窗 */
+  function openModal() {
+    if (rolling) return;
+    editId = data.classes[0].id;
+    renderSideClasses();
+    loadEditForm();
+    $("manageOverlay").classList.remove("hidden");
+  }
+  function closeModal() { $("manageOverlay").classList.add("hidden"); }
+  function renderSideClasses() {
+    const side = $("sideClasses");
+    side.innerHTML = "";
+    data.classes.forEach(function (cls) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "side-item" + (cls.id === editId ? " active" : "");
+      btn.innerHTML = '<span class="dot" style="background:' + escapeHtml(cls.color || COLORS[0]) + '"></span>' +
+        "<span>" + escapeHtml(cls.name) + '</span><small>' + cls.students.length + "</small>";
+      btn.addEventListener("click", function () {
+        if (editId !== cls.id) saveEditForm(false);
+        editId = cls.id;
+        renderSideClasses();
+        loadEditForm();
+      });
+      side.appendChild(btn);
+    });
+  }
+  function loadEditForm() {
+    const cls = getClass(editId);
+    if (!cls) return;
+    $("editClassName").value = cls.name;
+    $("editStudents").value = cls.students.join("\n");
+    $("editWeights").value = weightsText(cls.id);
+    editColor = cls.color || COLORS[0];
+    renderColors();
+    updateEditHint();
+  }
+  function renderColors() {
+    const row = $("colorRow");
+    row.innerHTML = "";
+    COLORS.forEach(function (c) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "color-swatch" + (c === editColor ? " active" : "");
+      b.style.background = c;
+      b.title = c;
+      b.addEventListener("click", function () { editColor = c; renderColors(); });
+      row.appendChild(b);
+    });
+  }
+  function updateEditHint() {
+    $("editCountHint").textContent = "已识别 " + parseNames($("editStudents").value).length + " 位同学";
+  }
+  function saveEditForm(notify) {
+    const cls = getClass(editId);
+    if (!cls) return false;
+    const name = $("editClassName").value.trim();
+    if (!name) { if (notify) toast("班级名称不能为空"); return false; }
+    cls.name = name;
+    cls.color = editColor;
+    cls.students = parseNames($("editStudents").value);
+    const w = parseWeights($("editWeights").value);
+    if (!data.weights) data.weights = {};
+    if (Object.keys(w).length) data.weights[cls.id] = w;
+    else delete data.weights[cls.id];
+    save();
+    if (notify) toast("已保存 " + name + " 的名单（" + cls.students.length + " 人）");
+    return true;
+  }
+
+  /* 事件绑定 */
+  $("drawBtn").addEventListener("click", startDraw);
+  $("revealBtn").addEventListener("click", finishDraw);
+  $("backBtn").addEventListener("click", function () {
+    if (rolling) return;
+    showView("classes");
+    renderClasses();
+  });
+  $("soundBtn").addEventListener("click", function () {
+    data.sound = !data.sound;
+    save(); renderSoundBtn();
+    if (data.sound) beep(660, 0.12, 0.06);
+  });
+  $("repeatToggle").addEventListener("change", function (e) {
+    data.allowRepeat = e.target.checked;
+    save(); renderDraw();
+    toast(data.allowRepeat ? "已允许重复中奖" : "已关闭重复中奖");
+  });
+  $("clearWinnersBtn").addEventListener("click", function () {
+    if (!winnersOf(currentId).length) { toast("本班暂无中奖记录"); return; }
+    if (!confirm("确定清空本班的中奖记录吗？")) return;
+    data.winners[currentId] = [];
+    save(); renderDraw(); renderClasses();
+    toast("已清空本班中奖记录");
+  });
+  $("manageBtn").addEventListener("click", openModal);
+  $("closeModalBtn").addEventListener("click", closeModal);
+  $("cancelModalBtn").addEventListener("click", closeModal);
+  $("manageOverlay").addEventListener("click", function (e) {
+    if (e.target === $("manageOverlay")) closeModal();
+  });
+  $("editStudents").addEventListener("input", updateEditHint);
+  $("saveClassBtn").addEventListener("click", function () {
+    if (saveEditForm(true)) { renderSideClasses(); closeModal(); renderClasses(); if (currentId === editId) renderDraw(); }
+  });
+  $("addClassBtn").addEventListener("click", function () {
+    saveEditForm(false);
+    const id = "c" + Date.now();
+    data.classes.push({ id: id, name: "新班级 " + (data.classes.length + 1), color: COLORS[data.classes.length % COLORS.length], students: [] });
+    save();
+    editId = id;
+    renderSideClasses();
+    loadEditForm();
+    $("editClassName").focus();
+    $("editClassName").select();
+  });
+  $("deleteClassBtn").addEventListener("click", function () {
+    if (data.classes.length <= 1) { toast("至少保留一个班级"); return; }
+    const cls = getClass(editId);
+    if (!confirm("确定删除「" + cls.name + "」及其名单和中奖记录吗？")) return;
+    data.classes = data.classes.filter(function (c) { return c.id !== editId; });
+    delete data.winners[editId];
+    if (data.weights) delete data.weights[editId];
+    save();
+    editId = data.classes[0].id;
+    if (currentId === cls.id) currentId = null;
+    renderSideClasses();
+    loadEditForm();
+    renderClasses();
+    toast("已删除班级");
+  });
+  $("resetDataBtn").addEventListener("click", function () {
+    if (!confirm("确定恢复为原始名单（6 个班、287 人）吗？当前所有修改将被覆盖。")) return;
+    data = exampleData();
+    currentId = null;
+    save();
+    renderSoundBtn();
+    renderClasses();
+    closeModal();
+    showView("classes");
+    toast("已恢复原始名单");
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.code === "Space" && !$("viewDraw").classList.contains("hidden") && $("manageOverlay").classList.contains("hidden") && document.activeElement.tagName !== "TEXTAREA" && document.activeElement.tagName !== "INPUT") {
+      e.preventDefault();
+      if (rolling) finishDraw(); else startDraw();
+    }
+    if (e.code === "Escape" && !$("manageOverlay").classList.contains("hidden")) closeModal();
+  });
+
+  renderSoundBtn();
+  renderClasses();
+})();
+</script>
+</body>
+</html>
